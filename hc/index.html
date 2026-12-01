@@ -834,12 +834,12 @@
 
 </div><!-- end container -->
 
-<script src="data.js?v=20261125d"></script>
-<script src="stores.js?v=20261125d"></script>
-<script src="details.js?v=20261125d"></script>
-<script src="staff_lookup.js?v=20261125d"></script>
-<script src="store_base.js?v=20261125d"></script>
-<script src="roster.js?v=20261125d"></script>
+<script src="data.js?v=20261201a"></script>
+<script src="stores.js?v=20261201a"></script>
+<script src="details.js?v=20261201a"></script>
+<script src="staff_lookup.js?v=20261201a"></script>
+<script src="store_base.js?v=20261201a"></script>
+<script src="roster.js?v=20261201a"></script>
 <script>
 const D = window.DASHBOARD_DATA;
 let specialLeaveExtra = [];
@@ -852,6 +852,11 @@ const SL_TYPE_OPTIONS = ['', '事假', '病假', '工伤', '年假', '婚假', '
 const SL_FINISH_OPTIONS = ['', '未完结', '已完结'];
 let preLeaveExtra = [];
 let preLeaveHidden = [];
+// 墓碑列表（2026-12-01）：已删除的线上新增(extra)记录 id。
+// 背景：extra 删除是物理移除、无痕迹，其他设备 localStorage 残留旧数据会在
+// loadSpecialLeaveExtra 并集合并时"复活"已删记录，再经 needRecovery 自愈回推污染云端。
+// 登记墓碑后，合并阶段统一过滤墓碑 id，旧残留永远无法复活。
+let deletedExtraIds = [];
 let airportCertExtra = [];
 let airportCertHidden = [];
 let storeHcExtra = [];
@@ -1178,8 +1183,10 @@ function deleteNewHireRecord(type, id) {
     if (!id) return;
     if (!confirm('确定要删除这条新入职记录吗？')) return;
     if (type === 'fulltime') {
+        registerDeletedExtraId(id);
         newHiresFullExtra = newHiresFullExtra.filter(function(r) { return r.id !== id; });
     } else {
+        registerDeletedExtraId(id);
         newHiresStudentExtra = newHiresStudentExtra.filter(function(r) { return r.id !== id; });
     }
     scheduleSLSync();
@@ -1789,7 +1796,7 @@ const SUPA_TABLE_SL = 'violation_data';
 // 背景：工时看板 syncViolationData() 用整列覆盖 PATCH 写 id=1，两次抹掉 HC 全部线上数据。
 const SUPA_ROW_SL = 999;
 const SUPA_LEGACY_ROW_SL = 1;   // 仅用于一次性迁移兜底
-const HC_DATA_KEYS = ['special_leave_extra','special_leave_hidden','special_leave_visit','special_leave_type','special_leave_finish','pre_leave_extra','pre_leave_hidden','airport_cert_extra','airport_cert_hidden','store_hc_extra','store_hc_hidden','new_hires_full_extra','new_hires_student_extra'];
+const HC_DATA_KEYS = ['special_leave_extra','special_leave_hidden','special_leave_visit','special_leave_type','special_leave_finish','pre_leave_extra','pre_leave_hidden','airport_cert_extra','airport_cert_hidden','store_hc_extra','store_hc_hidden','new_hires_full_extra','new_hires_student_extra','deleted_extra_ids'];
 function slUrl(qs) { return SUPA_URL_SL + '/rest/v1/' + SUPA_TABLE_SL + '?id=eq.' + SUPA_ROW_SL + (qs || ''); }
 function slHeaders() { return { 'apikey': SUPA_KEY_SL, 'Authorization': 'Bearer ' + SUPA_KEY_SL }; }
 let slSyncTimer = null;
@@ -1800,6 +1807,15 @@ let slSyncPending = false;
 let slVerifyFailCount = 0;
 
 function genSLId() { return 'sl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+
+// 墓碑登记：删除线上新增(extra)记录时调用，id 進入 deletedExtraIds 并随同步写入云端
+function registerDeletedExtraId(id) {
+    if (!id || deletedExtraIds.includes(id)) return;
+    deletedExtraIds.push(id);
+    try {
+        localStorage.setItem('hc_deleted_extra_ids', JSON.stringify(deletedExtraIds));
+    } catch(e) {}
+}
 
 function calcRestDays(start, end) {
     if (!start || !end) return '';
@@ -1823,6 +1839,7 @@ function slBackupToLocal() {
         localStorage.setItem('hc_store_hc_hidden', JSON.stringify(storeHcHidden));
         localStorage.setItem('hc_new_hires_full_extra', JSON.stringify(newHiresFullExtra));
         localStorage.setItem('hc_new_hires_student_extra', JSON.stringify(newHiresStudentExtra));
+        localStorage.setItem('hc_deleted_extra_ids', JSON.stringify(deletedExtraIds));
     } catch(e) {}
 }
 function slRestoreFromLocal() {
@@ -1852,6 +1869,8 @@ function slRestoreFromLocal() {
         if (rawNhFull) newHiresFullExtra = JSON.parse(rawNhFull);
         const rawNhStudent = localStorage.getItem('hc_new_hires_student_extra');
         if (rawNhStudent) newHiresStudentExtra = JSON.parse(rawNhStudent);
+        const rawDeleted = localStorage.getItem('hc_deleted_extra_ids');
+        if (rawDeleted) deletedExtraIds = JSON.parse(rawDeleted);
     } catch(e) {}
 }
 
@@ -1928,6 +1947,17 @@ async function loadSpecialLeaveExtra() {
             const cloudNhStudentIds = new Set(cloudNhStudent.map(r => r.id));
             newHiresFullExtra = [...cloudNhFull, ...localNhFull.filter(r => !cloudNhFullIds.has(r.id))];
             newHiresStudentExtra = [...cloudNhStudent, ...localNhStudent.filter(r => !cloudNhStudentIds.has(r.id))];
+            // 墓碑（2026-12-01）：云端与本地墓碑 id 取并集，合并结果统一过滤，
+            // 防止其他设备 localStorage 残留把已删记录复活再回推云端
+            const cloudDeleted = data.deleted_extra_ids || [];
+            const localDeleted = JSON.parse(localStorage.getItem('hc_deleted_extra_ids') || '[]');
+            deletedExtraIds = [...new Set([...cloudDeleted, ...localDeleted])];
+            const delSet = new Set(deletedExtraIds);
+            specialLeaveExtra = specialLeaveExtra.filter(r => !delSet.has(r.id));
+            airportCertExtra = airportCertExtra.filter(r => !delSet.has(r.id));
+            storeHcExtra = storeHcExtra.filter(r => !delSet.has(r.id));
+            newHiresFullExtra = newHiresFullExtra.filter(r => !delSet.has(r.id));
+            newHiresStudentExtra = newHiresStudentExtra.filter(r => !delSet.has(r.id));
             // 2026-09-21 自愈：共享行曾被外部整体覆盖导致云端键被清空，
             // 若本地 localStorage 合并贡献了云端没有的数据，自动回推一次帮所有人恢复
             const needRecovery =
@@ -1938,6 +1968,7 @@ async function loadSpecialLeaveExtra() {
                 (newHiresStudentExtra.length > cloudNhStudent.length) ||
                 (specialLeaveHidden.length > cloudHidden.length) ||
                 (airportCertHidden.length > cloudAirHidden.length) ||
+                (deletedExtraIds.length > cloudDeleted.length) ||
                 (Object.keys(specialLeaveVisit).length > Object.keys(data.special_leave_visit || {}).length) ||
                 (Object.keys(specialLeaveType).length > Object.keys(data.special_leave_type || {}).length) ||
                 (Object.keys(specialLeaveFinish).length > Object.keys(data.special_leave_finish || {}).length);
@@ -1998,6 +2029,7 @@ async function syncSpecialLeaveExtra() {
         curData.store_hc_hidden = storeHcHidden;
         curData.new_hires_full_extra = newHiresFullExtra;
         curData.new_hires_student_extra = newHiresStudentExtra;
+        curData.deleted_extra_ids = deletedExtraIds;
         let writeRes;
         if (rows && rows.length) {
             writeRes = await fetch(slUrl(), {
@@ -2605,6 +2637,7 @@ function deleteSpecialLeaveRecord(id) {
     if (idx >= 0) {
         if (!confirm('确定要删除这条新增记录吗？')) return;
         var delName = specialLeaveExtra[idx].姓名 || '';
+        registerDeletedExtraId(specialLeaveExtra[idx].id || id);
         specialLeaveExtra.splice(idx, 1);
         showToast('已删除「' + delName + '」，正在同步…');
     } else {
@@ -2624,6 +2657,7 @@ function deletePreLeaveRecord(id) {
     var isExtra = preLeaveExtra.some(function(r) { return r.id === id; });
     if (isExtra) {
         if (!confirm('确定要删除这条新增记录吗？')) return;
+        registerDeletedExtraId(id);
         preLeaveExtra = preLeaveExtra.filter(function(r) { return r.id !== id; });
     } else {
         if (!confirm('确定要隐藏这条原始记录吗？隐藏后将从合计中扣除。')) return;
@@ -2641,6 +2675,7 @@ function deleteAirportCertRecord(id) {
     var isExtra = airportCertExtra.some(function(r) { return r.id === id; });
     if (isExtra) {
         if (!confirm('确定要删除这条新增记录吗？')) return;
+        registerDeletedExtraId(id);
         airportCertExtra = airportCertExtra.filter(function(r) { return r.id !== id; });
     } else {
         if (!confirm('确定要隐藏这条原始记录吗？隐藏后将从合计中扣除。')) return;
@@ -2666,6 +2701,7 @@ function deleteStoreHcRecord(id) {
     if (!confirm('确定要删除这条记录吗？')) return;
     const extraIdx = storeHcExtra.findIndex(function(r) { return r.id === id; });
     if (extraIdx >= 0) {
+        registerDeletedExtraId(id);
         storeHcExtra.splice(extraIdx, 1);
     } else if (id.indexOf('_base_') === 0) {
         const store = id.slice(6);

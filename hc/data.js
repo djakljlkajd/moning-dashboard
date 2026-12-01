@@ -8,7 +8,7 @@ window.DASHBOARD_DATA = {
     {
       "label": "营业门店数",
       "sub": "(家)",
-      "value": 105,
+      "value": 103,
       "red": false,
       "highlight": false
     },

@@ -834,12 +834,12 @@
 
 </div><!-- end container -->
 
-<script src="data.js?v=20261201a"></script>
-<script src="stores.js?v=20261201a"></script>
-<script src="details.js?v=20261201a"></script>
-<script src="staff_lookup.js?v=20261201a"></script>
-<script src="store_base.js?v=20261201a"></script>
-<script src="roster.js?v=20261201a"></script>
+<script src="data.js?v=20261201b"></script>
+<script src="stores.js?v=20261201b"></script>
+<script src="details.js?v=20261201b"></script>
+<script src="staff_lookup.js?v=20261201b"></script>
+<script src="store_base.js?v=20261201b"></script>
+<script src="roster.js?v=20261201b"></script>
 <script>
 const D = window.DASHBOARD_DATA;
 let specialLeaveExtra = [];
@@ -1269,8 +1269,8 @@ function renderCards(source) {
     } else {
         const rosterVal = source.find(c => c.label === '花名册在职合计')?.value || 0;
         const stdVal = source.find(c => c.label === '全职标准合计')?.value || 0;
-        // 2026-11-25 人工口径：营业门店数按花名册 L 列去重（105 家）、全职标准合计 398、11月撤店 3 家
-        const CARD_OVERRIDES = { '营业门店数': 105, '全职标准合计': 398, '撤店合计': 3 };
+        // 2026-12-01 人工口径：营业门店数按门店底表 H 列去重（103 家）、全职标准合计 398、11月撤店 3 家
+        const CARD_OVERRIDES = { '营业门店数': 103, '全职标准合计': 398, '撤店合计': 3 };
         cards = source.map(c => {
             if (c.label === '花名册在职合计') return { ...c, value: getAETotal(), sub: '(AE列/人)' };
             if (c.label === '特殊请假合计') return { ...c, value: slCount };
@@ -1333,7 +1333,7 @@ const detailColumnsMap = {
     '撤店': ['市场', '门店编码', '门店名称', '结论', '撤店月份', '规划撤店日期', '闭环截止日期', '在册人数', '已安排人数', '已沟通安排人数', '待安排人数'],
     '单店特殊新增HC': ['大店长', '门店', '新增人员数量', '新增HC原因'],
     '10月单店缺口': ['大店长', '门店', '全职需求合计', '架构人数', '标准HC差值', '最终合计招募人数'],
-    '花名册': ['大店长', '门店', '工号', '姓名', '职级', '入职时间']
+    '花名册': ['大店长', '门店', '工号', '姓名', '职级']
 };
 // 表头显示名（字段 key 保持简洁用于取值，长名称仅用于表头换行使口径清晰）
 const DETAIL_HEADER_LABELS = {
@@ -1379,7 +1379,7 @@ function getStoreHcGradeRow(storeName) {
 }
 
 // 花名册在职合计卡片值
-// 2026-11-25 起：权威数据源改为桌面「花名册在职人数1.xlsx」（window.ROSTER_DATA，386 人）
+// 2026-12-01 起：权威数据源改为桌面「HC调整后测算表1201xlsx.xlsx」sheet「在职名单-202612」（window.ROSTER_DATA，385 人）
 //   按当前大店长筛选时统计该大店长名下人数；全部维度 = 386
 // 旧「1021人员信息.xlsx」（391 人）已退役
 // 若 roster.js 未加载则回落到旧逻辑（门店底表架构人数之和 + ROSTER_ADJUST）
@@ -1471,6 +1471,9 @@ function openDetailModal(cardLabel) {
     } else if (key === '10月单店缺口') {
         all = buildStoreGapData();
         all.forEach(r => { r._isAdded = false; });
+    } else if (key === '花名册') {
+        // 2026-11-25 起：花名册明细直接读 roster.js（在职名单-202612，385 人）
+        all = (window.ROSTER_DATA || []).map(function(r) { return Object.assign({}, r, { _isAdded: false }); });
     } else {
         all = window.DETAIL_DATA[key] || [];
         all.forEach(r => { r._isAdded = false; });

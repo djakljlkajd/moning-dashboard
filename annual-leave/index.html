@@ -209,7 +209,7 @@
             border-top: 1px dashed #eef0f3; border-radius: 0 0 8px 8px;
         }
 
-        /* ===== 11月休息天数（多人协作填写） ===== */
+        /* ===== 12月休息天数（多人协作填写） ===== */
         .sep-rest-cell { cursor: pointer; }
         .sep-rest-cell:hover { background: #eef6e0; }
         .sep-rest-val { color: #558b2f; font-weight: bold; font-size: 13.5px; }
@@ -383,13 +383,13 @@
 <div class="description-bar">
     <div class="description-bar-title">📋 看板相关说明</div>
     <div class="description-list">
-        <div class="description-item">1、<strong>进度口径：</strong>本年度应休年假 - 11/23剩余年假 = 年度已休年假天数；已休 ÷ 应休 = 年度完成进度（13 位大店长本人不计入本口径，单独见第一排）</div>
+        <div class="description-item">1、<strong>进度口径：</strong>本年度应休年假 - 12/1剩余年假 = 年度已休年假天数；已休 ÷ 应休 = 年度完成进度（13 位大店长本人不计入本口径，单独见第一排）</div>
         <div class="description-item">2、<strong>离职口径：</strong>离职员工剩余年假已折算薪资发放，其剩余年假按 <strong>0</strong> 计（源表仍显示原值，看板已按 0 处理）</div>
-        <div class="description-item">3、<strong>督办口径：</strong>「本期已休」= 上期剩余（11/16）− 11/23剩余，反映上期以来的实际消化量；「11月排休目标」为各大店长在员工明细弹窗中<strong>自行填写的计划合计</strong>，「达标差额」= 自填目标 − 本期已休，差额 &gt; 0 即未达标（红色标记行）；未填写目标的大店区不计入未达标</div>
+        <div class="description-item">3、<strong>督办口径：</strong>「本期已休」= 上期剩余（11/26）− 12/1剩余，反映上期以来的实际消化量；「12月排休目标」为各大店长在员工明细弹窗中<strong>自行填写的计划合计</strong>，「达标差额」= 自填目标 − 本期已休，差额 &gt; 0 即未达标（红色标记行）；未填写目标的大店区不计入未达标</div>
         <div class="description-item">4、<strong>明细填报：</strong>点击大店长行查看员工明细，点击员工「计划填写」单元格可登记天数及<strong>具体休息日期区间（必填）</strong>，支持分多段，数据实时同步云端</div>
         <div class="description-item">5、<strong>大店长年假：</strong>第一排为 13 位大店长本年度年假卡片（应休 5 天/人，<strong>不并入员工口径汇总</strong>），点击卡片登记本人休息日期区间，<strong>规则与门店伙伴排休一致</strong>，实时同步云端</div>
         <div class="description-item">6、<strong>HRBP 对接口径：</strong>第四排按对接关系汇总——周丽负责何海云、周思凡、童璐、钟天祥、易彪、旷瑶（6 位）；杨梦琳负责李奔、邵宝生、杜强、徐宇辉、赵思洁、刘旺林、廖灿（7 位）。进度 = 所辖大店区已休 ÷ 应休（<strong>不含大店长本人年假</strong>）。原王润仪已离职，已从看板剔除</div>
-        <div class="description-item">7、<strong>11/26 数据修正：</strong>累计 11 位伙伴的人工修正——①已休 / 已排休但底稿未体现，剩余清零：陈雨辉 5、龙敏玲 5、陆阳 5、梁革文 3、谢海亮 1、刘桃玲 4、王孟静 2、徐霞 3 天；②按实际排休天数部分剔除：曾绍财 -2（剩 3）、伍子龙 -1（剩 4）；③陈怡实际无年假资格，应休与剩余一并清零。合计剔除 <strong>36 天</strong>，涉及旷瑶、童璐、易彪、周思凡、何海云 5 个大店区；本口径仍为 11/23，修正天数据此计入「本期已休」</div>
+        <div class="description-item">7、<strong>12/1 数据校准：</strong>11 月经业务确认的 11 人修正，12 月底稿已吸收 9 条；本期保留校准 2 人——陆阳（易彪区）已休未记，剩余 5→0；陈怡（易彪区）实际无年假资格，应休与剩余一并清零、不计已休。其余人员数据以 12 月底稿为准</div>
     </div>
 </div>
 
@@ -457,15 +457,15 @@
     </div>
 </div>
 
-<!-- ===== 11月休息天数 编辑弹窗（多人协作·按员工） ===== -->
+<!-- ===== 12月休息天数 编辑弹窗（多人协作·按员工） ===== -->
 <div class="modal-overlay" id="rest-modal" onclick="closeRestModal(event)">
     <div class="modal-box small" onclick="event.stopPropagation()">
         <div class="modal-header">
-            <span class="modal-title">✏️ 填写 11月休息天数</span>
+            <span class="modal-title">✏️ 填写 12月休息天数</span>
             <button class="modal-close" onclick="closeRestModal()">×</button>
         </div>
         <div class="rest-form">
-            <div class="rest-form-label">员工：<b id="rest-emp-name"></b>（<span id="rest-emp-no"></span>）<br>大店区：<b id="rest-region-name"></b><br>请填写该员工 11月 计划休息天数及具体休息日期区间，保存后同步到云端，其他伙伴可见。</div>
+            <div class="rest-form-label">员工：<b id="rest-emp-name"></b>（<span id="rest-emp-no"></span>）<br>大店区：<b id="rest-region-name"></b><br>请填写该员工 12月 计划休息天数及具体休息日期区间，保存后同步到云端，其他伙伴可见。</div>
             <div class="rest-input-wrap">
                 <input type="number" class="rest-input" id="rest-input" min="0" max="31" step="1" placeholder="0">
             </div>
@@ -507,13 +507,13 @@
 
 </div>
 
-<script src="data.js?v=20261126c"></script>
-<!-- v=20261126c: 11/26 数据修正累计 11 人 / 剔除 36 天（11/23 口径） -->
-<!-- v=20261016a: 第一排新增大店长年假卡片 + 大店长排休日期区间登记（云端 nov_mgr_rest_dates） -->
+<script src="data.js?v=20261201a"></script>
+<!-- v=20261201a: 切换 12 月口径（云端 dec_* 键），数据刷新至 12/1，保留陆阳/陈怡 2 条校准 -->
+<!-- v=20261016a: 第一排新增大店长年假卡片 + 大店长排休日期区间登记（云端 dec_mgr_rest_dates） -->
 <!-- v=20260916a: 新增休息日期区间（起止日期多段填写+校验+明细显示） -->
 <script>
 const D = window.ANNUAL_LEAVE_DATA;
-let sepRestCache = {};       // 员工工号 -> 11月休息天数（多人协作云端同步）
+let sepRestCache = {};       // 员工工号 -> 12月休息天数（多人协作云端同步）
 let sepRestDatesCache = {};  // 员工工号 -> 具体休息日期字符串（如 "9/3、9/5-9/6"），选填
 let mgrRestDatesCache = {};  // 大店长工号 -> [{s,e}] 本年度休息日期区间（云端同步）
 let legacyRestData = {};     // 云端其它月份的历史键（sep_*/oct_* 等），保存时原样带回，防止整体覆盖丢失
@@ -557,7 +557,7 @@ function sepRestTotal() {
 function sepRestFilledCount() {
     return Object.keys(sepRestCache).length;
 }
-// 动态目标：11月排休目标 = 该区大店长在弹窗中自行填写的计划合计（非固定25%计划）
+// 动态目标：12月排休目标 = 该区大店长在弹窗中自行填写的计划合计（非固定25%计划）
 function deriveRegion(r) {
     const t = sepRestRegionTotal(r.大店区);
     return Object.assign({}, r, { 目标: t, 计划已填: sepRestRegionFilled(r.大店区), 差额: t - (r.本期已休 || 0) });
@@ -665,8 +665,8 @@ function openDetailModal(cardLabel) {
 
     if (cardLabel === '未达标大店区') {
         const list = D.regions.rows.map(deriveRegion).filter(isFailRow).sort((a, b) => b.差额 - a.差额);
-        const columns = ['大店长', '员工数', '应休', PREV + '剩余', '本期已休<br>(' + PREV + '→' + CUR + ')', '11月排休目标', '还差', '完成率'];
-        title.textContent = '11月未达标大店区（本期已休 < 自填目标） - 共 ' + list.length + ' 个';
+        const columns = ['大店长', '员工数', '应休', PREV + '剩余', '本期已休<br>(' + PREV + '→' + CUR + ')', '12月排休目标', '还差', '完成率'];
+        title.textContent = '12月未达标大店区（本期已休 < 自填目标） - 共 ' + list.length + ' 个';
         foot.textContent = '还差合计 ' + list.reduce((a, r) => a + r.差额, 0) + ' 天 · 点击行可直接打开该区员工明细 · 未填写目标的大店区不计入';
         body.innerHTML = list.length === 0
             ? '<div class="modal-empty">全部大店区均已达标 🎉</div>'
@@ -775,11 +775,11 @@ const regionHead = document.getElementById('region-head');
 const regionTbody = document.getElementById('region-tbody');
 const regionFoot = document.getElementById('region-foot');
 
-// 表头：应休 → 上期剩余 → 年度已休 → 进度 → 本期已休 → 11月目标 → 差额（日期口径跟随 data.js meta）
+// 表头：应休 → 上期剩余 → 年度已休 → 进度 → 本期已休 → 12月目标 → 差额（日期口径跟随 data.js meta）
 const CUR = (D.meta && D.meta.currentLabel) || '10/8';   // 本期口径，如 10/19
 const PREV = (D.meta && D.meta.prevLabel) || '9/22';     // 上期口径，如 10/8
 const REGION_COLS = [
-    '大店长', '门店数', '员工数', '离职', '应休', PREV + '剩余', '年度已休', '完成进度', '本期已休', '11月排休目标', '达标差额', '剩余年假>3天'
+    '大店长', '门店数', '员工数', '离职', '应休', PREV + '剩余', '年度已休', '完成进度', '本期已休', '12月排休目标', '达标差额', '剩余年假>3天'
 ];
 const REGION_SUBS = {
     3: '（人数）', 4: '（年度应休）', 5: '（截至' + CUR + '）', 6: '（应休-' + CUR + '）', 7: '（已休÷应休）',
@@ -923,23 +923,23 @@ function exportData() {
     URL.revokeObjectURL(a.href);
 }
 
-// ========== 11月休息天数 · 多人线上协作（Supabase 云端同步，同工时看板机制） ==========
+// ========== 12月休息天数 · 多人线上协作（Supabase 云端同步，同工时看板机制） ==========
 const SUPA_URL = 'https://tclfmnfvlrlxquiojjya.supabase.co';
 const SUPA_KEY = 'sb_publishable_6sa-Pz6dX0BSlTJX3gNiRA_CbtZkf_b';
 const SUPA_TABLE = 'violation_data';
 const SUPA_ID = 10;   // 年假看板专用行
 
 function sepRestBackup() {
-    try { localStorage.setItem('novRestBackupEmp', JSON.stringify({ nov_rest_emp: sepRestCache, nov_rest_dates: sepRestDatesCache, nov_mgr_rest_dates: mgrRestDatesCache, ts: Date.now() })); } catch (e) {}
+    try { localStorage.setItem('decRestBackupEmp', JSON.stringify({ dec_rest_emp: sepRestCache, dec_rest_dates: sepRestDatesCache, dec_mgr_rest_dates: mgrRestDatesCache, ts: Date.now() })); } catch (e) {}
 }
 function sepRestRestore() {
     try {
-        const raw = localStorage.getItem('novRestBackupEmp');
+        const raw = localStorage.getItem('decRestBackupEmp');
         if (!raw) return;
         const d = JSON.parse(raw);
-        if (d && d.nov_rest_emp) sepRestCache = Object.assign({}, d.nov_rest_emp, sepRestCache);
-        if (d && d.nov_rest_dates) sepRestDatesCache = Object.assign({}, d.nov_rest_dates, sepRestDatesCache);
-        if (d && d.nov_mgr_rest_dates) mgrRestDatesCache = Object.assign({}, d.nov_mgr_rest_dates, mgrRestDatesCache);
+        if (d && d.dec_rest_emp) sepRestCache = Object.assign({}, d.dec_rest_emp, sepRestCache);
+        if (d && d.dec_rest_dates) sepRestDatesCache = Object.assign({}, d.dec_rest_dates, sepRestDatesCache);
+        if (d && d.dec_mgr_rest_dates) mgrRestDatesCache = Object.assign({}, d.dec_mgr_rest_dates, mgrRestDatesCache);
     } catch (e) {}
 }
 
@@ -955,11 +955,11 @@ async function loadSepRest() {
             // 先留存历史上月键位，PATCH 是整列替换，必须带回否则会冲掉 9/10 月已填数据
             legacyRestData = {};
             Object.keys(d).forEach(function (k) {
-                if (k.indexOf('nov_') !== 0) legacyRestData[k] = d[k];
+                if (k.indexOf('dec_') !== 0) legacyRestData[k] = d[k];
             });
-            sepRestCache = d.nov_rest_emp || {};
-            sepRestDatesCache = d.nov_rest_dates || {};
-            mgrRestDatesCache = d.nov_mgr_rest_dates || {};
+            sepRestCache = d.dec_rest_emp || {};
+            sepRestDatesCache = d.dec_rest_dates || {};
+            mgrRestDatesCache = d.dec_mgr_rest_dates || {};
         }
         sepRestRestore();
         renderRegions();
@@ -990,9 +990,9 @@ async function saveSepRest() {
             }
         } catch (e0) { /* 拉取失败则退回加载时快照 */ }
         const payload = Object.assign({}, latest, {
-            nov_rest_emp: sepRestCache,
-            nov_rest_dates: sepRestDatesCache,
-            nov_mgr_rest_dates: mgrRestDatesCache
+            dec_rest_emp: sepRestCache,
+            dec_rest_dates: sepRestDatesCache,
+            dec_mgr_rest_dates: mgrRestDatesCache
         });
         const res = await fetch(SUPA_URL + '/rest/v1/' + SUPA_TABLE + '?id=eq.' + SUPA_ID, {
             method: 'PATCH',
@@ -1012,7 +1012,7 @@ async function saveSepRest() {
     }
 }
 
-// ---------- 11月休息天数 编辑弹窗 ----------
+// ---------- 12月休息天数 编辑弹窗 ----------
 let currentRestEmp = null;
 
 function openRestModal(empNo) {
@@ -1083,7 +1083,7 @@ function collectRestRanges() {
 async function confirmRestSave() {
     if (!currentRestEmp) return;
     const raw = document.getElementById('rest-input').value.trim();
-    if (raw === '') { alert('请填写 11月休息天数（0-31）'); return; }
+    if (raw === '') { alert('请填写 12月休息天数（0-31）'); return; }
     let v = parseInt(raw, 10);
     if (isNaN(v) || v < 0 || v > 31) { alert('请输入 0-31 之间的天数'); return; }
     // 日期区间校验
@@ -1114,7 +1114,7 @@ async function confirmRestSave() {
     }
     sepRestBackup();
     renderRegions();
-    // 如果员工明细弹窗正在打开，同步刷新其中的 11月休息天数 列
+    // 如果员工明细弹窗正在打开，同步刷新其中的 12月休息天数 列
     if (document.getElementById('detail-modal').classList.contains('active')) {
         openRegionModal(currentRestEmp.大店区);
     }
@@ -1132,7 +1132,7 @@ async function confirmRestSave() {
 
 async function clearRestValue() {
     if (!currentRestEmp) return;
-    if (!confirm('确定清空「' + currentRestEmp.姓名 + '」的 11月休息天数填写？')) return;
+    if (!confirm('确定清空「' + currentRestEmp.姓名 + '」的 12月休息天数填写？')) return;
     delete sepRestCache[currentRestEmp.工号];
     delete sepRestDatesCache[currentRestEmp.工号];
     sepRestBackup();

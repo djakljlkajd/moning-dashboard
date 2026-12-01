@@ -385,11 +385,12 @@
     <div class="description-list">
         <div class="description-item">1、<strong>进度口径：</strong>本年度应休年假 - 12/1剩余年假 = 年度已休年假天数；已休 ÷ 应休 = 年度完成进度（13 位大店长本人不计入本口径，单独见第一排）</div>
         <div class="description-item">2、<strong>离职口径：</strong>离职员工剩余年假已折算薪资发放，其剩余年假按 <strong>0</strong> 计（源表仍显示原值，看板已按 0 处理）</div>
-        <div class="description-item">3、<strong>督办口径：</strong>「本期已休」= 上期剩余（11/26）− 12/1剩余，反映上期以来的实际消化量；「12月排休目标」为各大店长在员工明细弹窗中<strong>自行填写的计划合计</strong>，「达标差额」= 自填目标 − 本期已休，差额 &gt; 0 即未达标（红色标记行）；未填写目标的大店区不计入未达标</div>
+        <div class="description-item">3、<strong>督办口径：</strong>「本期已休」= 上期剩余（11/26）− 12/1剩余，反映上期以来的实际消化量；「12月排休目标」为各大店长在员工明细弹窗中<strong>自行填写的计划合计</strong>；「剩余年假天数」为各区截至 12/1 的剩余合计（12 月目标 = 全部休完）；红色标记行仍按 自填目标 − 本期已休 &gt; 0 判定未达标；未填写目标的大店区不计入未达标</div>
         <div class="description-item">4、<strong>明细填报：</strong>点击大店长行查看员工明细，点击员工「计划填写」单元格可登记天数及<strong>具体休息日期区间（必填）</strong>，支持分多段，数据实时同步云端</div>
         <div class="description-item">5、<strong>大店长年假：</strong>第一排为 13 位大店长本年度年假卡片（应休 5 天/人，<strong>不并入员工口径汇总</strong>），点击卡片登记本人休息日期区间，<strong>规则与门店伙伴排休一致</strong>，实时同步云端</div>
         <div class="description-item">6、<strong>HRBP 对接口径：</strong>第四排按对接关系汇总——周丽负责何海云、周思凡、童璐、钟天祥、易彪、旷瑶（6 位）；杨梦琳负责李奔、邵宝生、杜强、徐宇辉、赵思洁、刘旺林、廖灿（7 位）。进度 = 所辖大店区已休 ÷ 应休（<strong>不含大店长本人年假</strong>）。原王润仪已离职，已从看板剔除</div>
         <div class="description-item">7、<strong>12/1 数据校准：</strong>11 月经业务确认的 11 人修正，12 月底稿已吸收 9 条；本期保留校准 2 人——陆阳（易彪区）已休未记，剩余 5→0；陈怡（易彪区）实际无年假资格，应休与剩余一并清零、不计已休。其余人员数据以 12 月底稿为准</div>
+        <div class="description-item">8、<strong>长假豁免标注：</strong>产假/工伤等长假中的人员暂无法申请年假，员工明细中姓名旁已特殊标注——眭文洁（产假中，剩 5 天）、曹慧（产假中，剩 2 天）、许鑫祺（工伤休养中，剩 3 天），合计 10 天，其剩余年假不计入 12 月排休督办提醒</div>
     </div>
 </div>
 
@@ -406,7 +407,7 @@
 
 <div class="tip-bar">
     <span class="tip-bar-icon">👇</span>
-    <span class="tip-bar-text"><strong>操作提示：</strong>点击大店长行查看员工明细；「完成进度」列与「达标差额」列可快速定位进度落后的大店区</span>
+    <span class="tip-bar-text"><strong>操作提示：</strong>点击大店长行查看员工明细；「完成进度」列与「剩余年假天数」列可快速定位待休完的大店区</span>
 </div>
 
 <div class="filter-bar">
@@ -507,8 +508,8 @@
 
 </div>
 
-<script src="data.js?v=20261201a"></script>
-<!-- v=20261201a: 切换 12 月口径（云端 dec_* 键），数据刷新至 12/1，保留陆阳/陈怡 2 条校准 -->
+<script src="data.js?v=20261201b"></script>
+<!-- v=20261201b: 「达标差额」列改为「剩余年假天数」；新增长假豁免标注（眭文洁/曹慧/许鑫祺） -->
 <!-- v=20261016a: 第一排新增大店长年假卡片 + 大店长排休日期区间登记（云端 dec_mgr_rest_dates） -->
 <!-- v=20260916a: 新增休息日期区间（起止日期多段填写+校验+明细显示） -->
 <script>
@@ -563,6 +564,13 @@ function deriveRegion(r) {
     return Object.assign({}, r, { 目标: t, 计划已填: sepRestRegionFilled(r.大店区), 差额: t - (r.本期已休 || 0) });
 }
 function isFailRow(r) { return r.目标 > 0 && r.差额 > 0; }
+
+// 长假豁免标注：产假/工伤等长假中人员暂无法申请年假，员工明细姓名旁特殊标注（数据来源 HC 看板 special_leave）
+const LONG_LEAVE_MARKS = { 'CY31300': '产假中', 'CY52688': '产假中', 'CY40693': '工伤休养中' };
+function longLeaveTag(id) {
+    const t = LONG_LEAVE_MARKS[id];
+    return t ? '<span style="color:#b26a00;background:#fff3e0;padding:2px 7px;border-radius:9px;font-size:11px;margin-left:5px;display:inline-block;">🌙 ' + t + '</span>' : '';
+}
 function updateSepRestCard() { /* 卡片改为静态进度口径，此处保留空实现以兼容旧调用 */ }
 
 // ---------- 休息日期区间工具 ----------
@@ -698,7 +706,7 @@ function openDetailModal(cardLabel) {
             '<tbody>' + list.map(r => {
                 return '<tr>' +
                     '<td>' + r.工号 + '</td>' +
-                    '<td><strong>' + r.姓名 + '</strong></td>' +
+                    '<td><strong>' + r.姓名 + '</strong>' + longLeaveTag(r.工号) + '</td>' +
                     '<td>' + r.大店区 + '</td>' +
                     '<td class="text-left">' + r.门店 + '</td>' +
                     '<td><span class="badge-warn">' + r.left + '天</span></td>' +
@@ -751,7 +759,7 @@ function openRegionModal(region) {
                     : '<span style="color:#33691e;background:#e8f5e0;padding:2px 7px;border-radius:9px;font-size:11px;">在职</span>';
                 return '<tr' + (isLeaver ? ' style="opacity:.62;"' : '') + '>' +
                     '<td>' + r.工号 + '</td>' +
-                    '<td><strong>' + r.姓名 + '</strong></td>' +
+                    '<td><strong>' + r.姓名 + '</strong>' + longLeaveTag(r.工号) + '</td>' +
                     '<td>' + statusCell + '</td>' +
                     '<td class="text-left">' + r.门店 + '</td>' +
                     '<td>' + initTxt + '</td>' +
@@ -775,15 +783,15 @@ const regionHead = document.getElementById('region-head');
 const regionTbody = document.getElementById('region-tbody');
 const regionFoot = document.getElementById('region-foot');
 
-// 表头：应休 → 上期剩余 → 年度已休 → 进度 → 本期已休 → 12月目标 → 差额（日期口径跟随 data.js meta）
+// 表头：应休 → 上期剩余 → 年度已休 → 进度 → 本期已休 → 12月目标 → 剩余年假天数（日期口径跟随 data.js meta）
 const CUR = (D.meta && D.meta.currentLabel) || '10/8';   // 本期口径，如 10/19
 const PREV = (D.meta && D.meta.prevLabel) || '9/22';     // 上期口径，如 10/8
 const REGION_COLS = [
-    '大店长', '门店数', '员工数', '离职', '应休', PREV + '剩余', '年度已休', '完成进度', '本期已休', '12月排休目标', '达标差额', '剩余年假>3天'
+    '大店长', '门店数', '员工数', '离职', '应休', PREV + '剩余', '年度已休', '完成进度', '本期已休', '12月排休目标', '剩余年假天数', '剩余年假>3天'
 ];
 const REGION_SUBS = {
     3: '（人数）', 4: '（年度应休）', 5: '（截至' + CUR + '）', 6: '（应休-' + CUR + '）', 7: '（已休÷应休）',
-    8: '（' + PREV + '→' + CUR + '）', 9: '（大店长自填）', 10: '（目标-本期已休）', 11: '（' + CUR + '口径）'
+    8: '（' + PREV + '→' + CUR + '）', 9: '（大店长自填）', 10: '（截至' + CUR + '）', 11: '（' + CUR + '口径）'
 };
 regionHead.innerHTML = REGION_COLS.map((h, i) =>
     '<th>' + h + (REGION_SUBS[i] ? '<span class="col-sub">' + REGION_SUBS[i] + '</span>' : '') + '</th>'
@@ -844,7 +852,7 @@ function renderRegions() {
             '<td>' + rateBar(r.完成率) + '</td>' +
             '<td class="val-done">' + (r.本期已休 || 0) + '</td>' +
             '<td>' + (r.目标 > 0 ? '<strong>' + r.目标 + '</strong> 天' : '<span style="color:#bbb;">— 点击填写</span>') + '</td>' +
-            '<td>' + diffCell(r.差额, r.目标) + '</td>' +
+            '<td>' + (r.left > 0 ? '<strong class="val-915">' + r.left + '</strong> 天' : '<span class="val-positive">0</span>') + '</td>' +
             '<td>' + warnCell(r.gt3) + '</td>';
         regionTbody.appendChild(tr);
     });
@@ -871,7 +879,7 @@ function renderRegions() {
             '<td><strong>' + rate + '%</strong></td>' +
             '<td><strong class="val-done">' + sum.本期已休 + '</strong></td>' +
             '<td><strong>' + (sum.目标 > 0 ? sum.目标 + ' 天' : '—') + '</strong></td>' +
-            '<td>' + diffCell(sum.差额, sum.目标) + '</td>' +
+            '<td><strong>' + (sum.left > 0 ? sum.left + ' 天' : '0') + '</strong></td>' +
             '<td>' + warnCell(sum.gt3) + '</td>';
     } else {
         regionFoot.innerHTML = '<td colspan="12" style="text-align:center;">—</td>';

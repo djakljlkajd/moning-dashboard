@@ -49505,7 +49505,9 @@ function App() {
   const [exportTarget, setExportTarget] = (0, import_react5.useState)("");
   const [issueGroupOpen, setIssueGroupOpen] = (0, import_react5.useState)({});
   const [visitQuery, setVisitQuery] = (0, import_react5.useState)("");
-  const [visitQuarter, setVisitQuarter] = (0, import_react5.useState)(CURRENT_QUARTER);
+  const [visitPeriod, setVisitPeriod] = (0, import_react5.useState)(`month:${getMonthKey(today())}`);
+  const [issuePeriod, setIssuePeriod] = (0, import_react5.useState)(`month:${getMonthKey(today())}`);
+  const [dashPeriod, setDashPeriod] = (0, import_react5.useState)(`month:${getMonthKey(today())}`);
   const [visitFilter, setVisitFilter] = (0, import_react5.useState)("all");
   const [brandFilter, setBrandFilter] = (0, import_react5.useState)("all");
   const [employeeList, setEmployeeList] = (0, import_react5.useState)(demoEmployees);
@@ -50047,6 +50049,24 @@ function App() {
     !stores.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: "门店数据加载中", description: "门店清单来自在职数据聚合，若长时间为空请重新打开看板" }),
     stores.length > 0 && !displayedRecommendations.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: "该维度暂无数据", description: "当前品牌的周报数据尚未导入，或管辖范围内没有符合该维度的门店" })
   ] });
+  const periodLabel = (period) => {
+    if (period === "all") return "全部时间";
+    const value = period.split(":")[1] ?? "";
+    if (period.startsWith("month:")) return value === getMonthKey(today()) ? `${value}（本月）` : value;
+    return `${value}（整季）`;
+  };
+  const matchPeriod = (date, period) => {
+    if (period === "all") return true;
+    const value = period.split(":")[1] ?? "";
+    return period.startsWith("month:") ? getMonthKey(date) === value : getQuarterKey(date) === value;
+  };
+  const periodOptions = (0, import_react5.useMemo)(() => {
+    const months2 = [...new Set(visits.filter((visit) => visit.status === "submitted" && !visit.voided).map((visit) => getMonthKey(visit.visitedAt)))].sort().reverse();
+    const current = getMonthKey(today());
+    if (!months2.includes(current)) months2.unshift(current);
+    const quarters = [.../* @__PURE__ */ new Set([CURRENT_QUARTER, "2026-Q3"])];
+    return [...months2.map((month) => `month:${month}`), ...quarters.map((quarter) => `quarter:${quarter}`), "all"];
+  }, [visits]);
   const validVisitGroups = (0, import_react5.useMemo)(() => groupVisits(visits.filter((visit) => visit.status === "submitted" && !visit.voided), issues), [visits, issues]);
   const visitRevisits = (0, import_react5.useMemo)(() => computeVisitRevisits(validVisitGroups, (bpId, date) => {
     const bp = employeeList.find((item2) => item2.id === bpId);
@@ -50054,7 +50074,7 @@ function App() {
   }), [validVisitGroups, employeeList]);
   const totalDuplicateVisits = validVisitGroups.reduce((sum, group) => sum + group.duplicateCount, 0);
   const displayVisitGroups = validVisitGroups.filter((group) => {
-    if (getQuarterKey(group.visitedAt) !== visitQuarter) return false;
+    if (!matchPeriod(group.visitedAt, visitPeriod)) return false;
     if (visitFilter === "duplicate" && group.duplicateCount === 0) return false;
     const store = stores.find((item2) => item2.id === group.storeId);
     const bp = employeeList.find((item2) => item2.id === group.bpId);
@@ -50094,16 +50114,14 @@ function App() {
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Search, { size: 15 }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { value: visitQuery, onChange: (e) => setVisitQuery(e.target.value), placeholder: "搜索门店或 BP" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "select", value: visitQuarter, onChange: (e) => setVisitQuarter(e.target.value), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { children: CURRENT_QUARTER }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { children: "2026-Q3" })
-      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("select", { className: "select", value: visitPeriod, onChange: (e) => setVisitPeriod(e.target.value), "aria-label": "时段筛选", title: "按月份区分巡店案例；切换到 11 月可回看上月归档数据", children: periodOptions.map((period) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: period, children: periodLabel(period) }, period)) }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "filter-chips", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: `chip ${visitFilter === "all" ? "active" : ""}`, onClick: () => setVisitFilter("all"), children: "全部" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: `chip ${visitFilter === "duplicate" ? "active" : ""}`, onClick: () => setVisitFilter("duplicate"), children: "仅看重复" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "result-count", children: [
-        "共 ",
+        periodLabel(visitPeriod),
+        " · 共 ",
         displayVisitGroups.length,
         " 条有效记录",
         totalDuplicateVisits > 0 && `（已合并 ${totalDuplicateVisits} 条）`
@@ -50152,7 +50170,7 @@ function App() {
           ] }, group.key);
         }) })
       ] }),
-      !displayVisitGroups.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: visitFilter === "duplicate" ? "该季度没有重复的巡店记录" : "本季度还没有巡店记录", description: visitFilter === "duplicate" ? "重复提交已全部合并，可切回「全部」查看" : "点击右上角「记录巡店」提交第一条" })
+      !displayVisitGroups.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: visitFilter === "duplicate" ? "该时段没有重复的巡店记录" : `${periodLabel(visitPeriod)}还没有巡店记录`, description: visitFilter === "duplicate" ? "重复提交已全部合并，可切回「全部」查看" : "点击右上角「记录巡店」提交第一条，或切换时段回看历史数据" })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "visit-mobile-list", children: [
       displayVisitGroups.map((group) => {
@@ -50185,12 +50203,13 @@ function App() {
           ] })
         ] }, group.key);
       }),
-      !displayVisitGroups.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: "本季度还没有巡店记录", description: "点击「记录巡店」提交第一条" })
+      !displayVisitGroups.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: `${periodLabel(visitPeriod)}还没有巡店记录`, description: "点击「记录巡店」提交第一条，或切换时段回看历史数据" })
     ] })
   ] });
   const issueGroupList = (0, import_react5.useMemo)(() => groupIssues(issues, (id) => employeeList.find((item2) => item2.id === id)?.name), [issues, employeeList]);
   const issueGroupsFiltered = (0, import_react5.useMemo)(() => {
     const matches = (issue) => {
+      if (!matchPeriod(issue.createdAt ?? "", issuePeriod)) return false;
       const store = stores.find((item2) => item2.id === issue.storeId);
       const bp = employeeList.find((item2) => item2.id === issue.assigneeId);
       const matchesQuery = `${issue.title}${issue.description ?? ""}${store?.name}${bp?.name}`.toLowerCase().includes(issueQuery.toLowerCase());
@@ -50203,7 +50222,7 @@ function App() {
       return { ...group, entries, total: entries.length + duplicateCount, duplicateCount };
     }).filter((group) => group.entries.length && (issueFilter !== "duplicate" || group.duplicateCount > 0));
     return list;
-  }, [issueGroupList, issueFilter, issueQuery, stores, employeeList, employee.id]);
+  }, [issueGroupList, issueFilter, issueQuery, issuePeriod, stores, employeeList, employee.id]);
   const totalDuplicateIssues = issueGroupList.reduce((sum, group) => sum + group.duplicateCount, 0);
   const issuesPage = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
     pageHeading(
@@ -50230,6 +50249,11 @@ function App() {
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "search-box", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Search, { size: 15 }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { value: issueQuery, onChange: (e) => setIssueQuery(e.target.value), placeholder: "搜索问题、门店或 BP" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "select", value: issuePeriod, onChange: (e) => setIssuePeriod(e.target.value), "aria-label": "时段筛选", title: "按问题发现日期区分月份；切换到 11 月可回看上月归档问题", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "month:2026-12", children: "2026-12（本月）" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "month:2026-11", children: "2026-11" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "all", children: "全部时间" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "filter-chips", children: [["all", "全部"], ["mine", "我主责"], ["open", "未闭环"], ["overdue", "已逾期"], ["completed", "待复核"], ["closed", "已闭环"], ["duplicate", "仅看重复"]].map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: `chip ${issueFilter === key ? "active" : ""}`, onClick: () => setIssueFilter(key), children: label }, key)) })
     ] }),
@@ -50342,7 +50366,7 @@ function App() {
     ] })
   ] });
   const bpEmployees = employeeList.filter((item2) => item2.role === "bp");
-  const validVisits = visits.filter((visit) => visit.status === "submitted" && !visit.voided && getQuarterKey(visit.visitedAt) === CURRENT_QUARTER);
+  const validVisits = visits.filter((visit) => visit.status === "submitted" && !visit.voided && matchPeriod(visit.visitedAt, dashPeriod));
   const allOpenIssues = issues.filter((issue) => issue.status !== "closed");
   const closedIssues = issues.filter((issue) => issue.status === "closed");
   const totalUnique = bpEmployees.reduce((sum, bp) => sum + progressOf(visits, bp).uniqueVisitCount, 0);
@@ -50359,15 +50383,18 @@ function App() {
     const url = URL.createObjectURL(new Blob(["\uFEFF", rows.map((row) => row.join(",")).join("\n")], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${CURRENT_QUARTER}-巡店进度摘要.csv`;
+    link.download = `${periodLabel(dashPeriod)}-巡店进度摘要.csv`;
     link.click();
     URL.revokeObjectURL(url);
     showToast("已导出当前口径的 BP 巡店进度摘要");
   };
   const dashboardPage = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    pageHeading("MANAGEMENT OVERVIEW", "管理总览", "全员同一份数据口径，从季度覆盖下钻到具体问题。", /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "button button-secondary", onClick: exportDashboard, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Download, { size: 15 }),
-      "导出摘要"
+    pageHeading("MANAGEMENT OVERVIEW", "管理总览", "按月份区分统计口径：巡店数量每月重新起算，11 月及更早数据保留在看板中、可切换时段回看。", /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("select", { className: "select", value: dashPeriod, onChange: (e) => setDashPeriod(e.target.value), "aria-label": "总览统计时段", title: "切换统计时段", children: periodOptions.map((period) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: period, children: periodLabel(period) }, period)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "button button-secondary", onClick: exportDashboard, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Download, { size: 15 }),
+        "导出摘要"
+      ] })
     ] })),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "grid grid-4", style: { marginBottom: 18 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card stat-card", children: [
@@ -50622,7 +50649,10 @@ function App() {
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-header", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-title", children: "品牌门店覆盖" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-subtitle", children: "本季度至少有一次有效巡店的门店占比" })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card-subtitle", children: [
+              periodLabel(dashPeriod),
+              "内至少有一次有效巡店的门店占比"
+            ] })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-body", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "brand-bars", children: ["茶颜悦色", "古德墨柠", "鸳央咖啡"].map((brand, index) => {
             const brandStores = stores.filter((store) => store.brand === brand);

@@ -46666,8 +46666,7 @@ var RISK_RULES = [
   { key: "salesBelow100", label: "业绩连续3月不好", description: "最近3个完整月业绩达成率均低于100%" },
   { key: "hoursOver220", label: "工时超220H", description: "最近完整月月人均工时大于220小时" },
   { key: "hoursUnder167", label: "工时低167H", description: "最近完整月月人均工时小于167小时" },
-  { key: "attendanceOver8Days", label: "连续出勤>8天人数", description: "最近完整月有员工连续出勤大于8天（国庆高峰10/1-10/7不计入）" },
-  { key: "lowTemperature", label: "低温门店", description: "最近完整月标记为低温门店" },
+  { key: "highTemperature", label: "高温门店", description: "最近完整月标记为高温门店（底表⑦项）" },
   { key: "treeHoleComplaints", label: "树洞投诉预警", description: "最近完整月树洞投诉不少于2条" },
   { key: "noReward", label: "两大奖励预警", description: "最近完整月两大奖励达标为否" }
 ];
@@ -46902,8 +46901,7 @@ function calculateRisk(storeId, metrics, asOfDate = /* @__PURE__ */ new Date()) 
     acrossMonths("salesBelow100", "salesAchievementRate", (values) => values.every((value) => Number(value) < 100), "最近3个完整月业绩达成率均低于100%", "最近3个完整月业绩达成率并非均低于100%"),
     hoursItem("hoursOver220"),
     hoursItem("hoursUnder167"),
-    latestOnly("attendanceOver8Days", "attendanceOver8Days", (value) => Number(value) >= 1, "最近完整月有员工连续出勤大于8天", "最近完整月无连续出勤超8天人员"),
-    latestOnly("lowTemperature", "lowTemperature", Boolean, "最近完整月标记为低温门店", "最近完整月非低温门店"),
+    latestOnly("highTemperature", "highTemperature", Boolean, "最近完整月标记为高温门店", "最近完整月非高温门店"),
     latestOnly("treeHoleComplaints", "treeHoleComplaints", (value) => Number(value) >= 2, "最近完整月树洞投诉不少于2条", "最近完整月树洞投诉少于2条"),
     latestOnly("noReward", "hasReward", (value) => value === false, "最近完整月两大奖励达标为否", "最近完整月两大奖励达标")
   ];
@@ -47727,7 +47725,7 @@ function recommendStores(options) {
     const reasons = [];
     if (!warning) {
       if (!risk || risk.missingCount > 0) reasons.push(`风险数据待补充（${risk?.missingCount ?? 9}项缺失），需优先核查`);
-      else if (risk.knownScore >= 4) reasons.push(`${risk.riskLevel}，十项规则命中${risk.knownScore}项，安排在${phase}巡店`);
+      else if (risk.knownScore >= 4) reasons.push(`${risk.riskLevel}，九项规则命中${risk.knownScore}项，安排在${phase}巡店`);
       else reasons.push(`${risk.riskLevel}，建议按${phase}节奏巡店`);
     }
     if (unvisited) reasons.push(`${quarter}尚未提交有效巡店`);
@@ -48665,7 +48663,7 @@ function NewVisitModal({ employee, stores, visits, preselectedStoreId, modeLabel
               "巡店根因",
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "required", children: "*" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "form-hint", style: { marginBottom: 8 }, children: "为什么会选择巡这家门店？基于选店标准十项勾选判断依据（可多选）" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "form-hint", style: { marginBottom: 8 }, children: "为什么会选择巡这家门店？基于选店标准九项勾选判断依据（可多选）" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: [
               [...RISK_RULES, ...EXTRA_ROOT_CAUSES].map((rule) => {
                 const active = rootCauses.includes(rule.key);
@@ -48973,7 +48971,7 @@ function TagDetailModal({ kind, details, xiangzhan, reportMonth, onClose }) {
       const level = kind.slice(5);
       const rows = rankByRiskLevel(details, level);
       title = `${level}门店`;
-      note = `底表十项打标总分对应「${level}」的门店共 ${rows.length >= 60 ? "60+" : rows.length} 家，按异常总分降序（最多展示 60 家）。`;
+      note = `底表九项打标总分对应「${level}」的门店共 ${rows.length >= 60 ? "60+" : rows.length} 家，按异常总分降序（最多展示 60 家）。`;
       head = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "门店" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "异常总分" }),
@@ -49048,11 +49046,11 @@ function RiskDrawer({ recommendation, tagDetail, onClose, onVisit }) {
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "reason-box", children: anomalyFlags.length ? anomalyFlags.map((flag) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "reason", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "badge badge-red", style: { marginRight: 6 }, children: "+1" }),
           flag
-        ] }, flag)) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "reason", children: "十项打标均正常，未命中异常项" }) }),
+        ] }, flag)) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "reason", children: "九项打标均正常，未命中异常项" }) }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "form-hint", style: { marginTop: 8 }, children: [
           "数据期 ",
           tagDetail.reportMonth,
-          " · 十项：架构变动 / ABC两月C档 / QC连续3月不好 / 业绩连续3月<80% / 工时超220H / 工时低167H / 连续出勤>8天 / 低温门店 / 树洞≥2条 / 两大奖励未达标"
+          " · 九项：架构变动 / ABC两月C档 / QC连续3月不好 / 业绩连续3月<80% / 工时超220H / 工时低167H / 高温门店 / 树洞≥2条 / 两大奖励未达标"
         ] })
       ] }),
       warning && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
@@ -49096,7 +49094,7 @@ function RiskDrawer({ recommendation, tagDetail, onClose, onVisit }) {
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "reason-box", children: recommendation.reasons.map((reason) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "reason", children: reason }, reason)) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "detail-section", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "十项打标明细" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "九项打标明细" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "risk-items", children: risk?.items.map((item2) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `risk-item ${item2.status}`, children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "risk-item-icon", children: item2.status === "abnormal" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CircleAlert, { size: 15, color: "var(--red)" }) : item2.status === "missing" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CircleHelp, { size: 15, color: "var(--amber)" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CircleCheck, { size: 15, color: "var(--green-700)" }) }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
@@ -50026,13 +50024,13 @@ function App() {
         weeklyReport.rangeLabel,
         "（更新至 ",
         weeklyReport.reportDate,
-        "）。推荐筛选对应巡店标准十项打标：点任一事项，只看命中该异常项的门店（按异常总分降序）；「仅我负责的门店」按管辖口径（茶颜按大区经理、墨柠按大店长）过滤，可与事项筛选叠加；「巷战未获奖门店」为茶颜维度。",
+        "）。推荐筛选对应巡店标准九项打标：点任一事项，只看命中该异常项的门店（按异常总分降序）；「仅我负责的门店」按管辖口径（茶颜按大区经理、墨柠按大店长）过滤，可与事项筛选叠加；「巷战未获奖门店」为茶颜维度。",
         recommendDistricts ? `已按管辖大店长过滤（${recommendDistricts.length} 个大店区）。` : ""
       ] })
     ] }),
     !weeklyReport && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "inline-notice green", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Sparkles, { size: 16 }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "墨柠周报数据尚未导入；推荐筛选对应巡店标准十项打标事项，「巷战未获奖门店」为茶颜维度。" })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "墨柠周报数据尚未导入；推荐筛选对应巡店标准九项打标事项，「巷战未获奖门店」为茶颜维度。" })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: { height: 18 } }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card filter-bar", children: [
@@ -50041,7 +50039,7 @@ function App() {
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { value: storeQuery, onChange: (e) => setStoreQuery(e.target.value), placeholder: "搜索门店名称、编码或品牌" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "filter-chips", children: [
-        [["all", "按风险等级"], ...[["架构变动", "架构变动"], ["ABC出现2月C档", "ABC两月C档"], ["QC连续3月不好", "QC连续3月不好"], ["业绩连续3月<80%", "业绩连续<80%"], ["工时超220H", "工时超220H"], ["工时低167H", "工时低167H"], ["连续出勤>8天人数", "连续出勤>8天"], ["树洞投诉预警", "树洞≥2条"], ["两大奖励预警", "两大奖励未达标"]].map(([flag, label]) => [`flag:${flag}`, label]), ["xiangzhan", "巷战未获奖门店"]].map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: `chip ${storeFilter === key ? "active" : ""}`, onClick: () => setStoreFilter(String(key)), children: label }, key)),
+        [["all", "按风险等级"], ...[["架构变动", "架构变动"], ["ABC出现2月C档", "ABC两月C档"], ["QC连续3月不好", "QC连续3月不好"], ["业绩连续3月<80%", "业绩连续<80%"], ["工时超220H", "工时超220H"], ["工时低167H", "工时低167H"], ["高温门店", "高温门店"], ["树洞投诉预警", "树洞≥2条"], ["两大奖励预警", "两大奖励未达标"]].map(([flag, label]) => [`flag:${flag}`, label]), ["xiangzhan", "巷战未获奖门店"]].map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: `chip ${storeFilter === key ? "active" : ""}`, onClick: () => setStoreFilter(String(key)), children: label }, key)),
         hasOwnScope && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: `chip ${mineOnly ? "active" : ""}`, onClick: () => setMineOnly((v) => !v), style: { marginLeft: 8, borderStyle: "dashed" }, children: mineOnly ? "✓ 仅我负责的门店" : "仅我负责的门店" })
       ] })
     ] }),
@@ -50912,7 +50910,7 @@ function App() {
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-header", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-title", children: "风险等级与巡店节奏" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-subtitle", children: "分值来自打标底表十项异常重算（每项 1 分），点击卡片查看对应等级门店" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-subtitle", children: "分值来自打标底表九项异常重算（每项 1 分），点击卡片查看对应等级门店" })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-body", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "phase-flow", children: [["6+", "极高风险", "第一阶段 · 本月优先", "var(--red)"], ["4–5", "高风险", "第二阶段 · 次月", "var(--orange)"], ["2–3", "中风险", "第三阶段 · 季度内", "var(--amber)"], ["0–1", "低风险", "第四阶段 · 常规巡检", "var(--green-700)"]].map(([score, level, phase, color]) => {
           const count = tagDetails.filter((d) => d.riskLevel === level).length;
@@ -50930,7 +50928,7 @@ function App() {
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "card-header", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-title", children: "重点门店十项打标" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-title", children: "重点门店九项打标" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "card-subtitle", children: "每项异常 1 分 · 最近三个完整月 · 缺失不等于正常 · 带 ↗ 的卡片可点击查看门店明细" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "badge badge-green", children: "v1.0" })

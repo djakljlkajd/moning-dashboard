@@ -422,7 +422,7 @@
 </style>
 <div class="header-bar">
     <div class="header-left">
-        <div class="header-title" id="hdr-title">● 古德墨柠 10月离职数据看板</div>
+        <div class="header-title" id="hdr-title">● 古德墨柠 12月离职数据看板</div>
         <div class="header-date" id="hdr-date"></div>
     </div>
     <div class="header-right">
@@ -450,7 +450,7 @@
 <div class="description-bar">
     <div class="description-bar-title">📋 看板说明</div>
     <div class="description-list">
-        <div class="description-item">1、<strong>统计周期：</strong><span id="desc-period">11月1日 - 30日</span></div>
+        <div class="description-item">1、<strong>统计周期：</strong><span id="desc-period">12月1日 - 7日</span></div>
         <div class="description-item">2、<strong>数据范围：</strong>古德墨柠品牌全职人员，含14位大店长管辖门店</div>
         <div class="description-item">3、<strong>离职类型：</strong>目标主动离职率 ≤ 5%</div>
         <div class="description-item">4、<strong>筛选联动：</strong>顶部「大店区」筛选可联动第一、二、三排数据，点击红色/蓝色卡片可查看对应人员明细</div>
@@ -484,21 +484,21 @@
 
 <!-- ===== 第一排：核心KPI ===== -->
 <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;">
-    <span id="hdr-sec1">【第一排】核心指标总览 - 古德墨柠 10月离职情况</span>
+    <span id="hdr-sec1">【第一排】核心指标总览 - 古德墨柠 12月离职情况</span>
     <button class="action-btn" style="background:#1565c0;color:#fff;padding:6px 16px;font-size:13px;" onclick="openPreTurnoverEditModal()">+ 新增预离职人员</button>
 </div>
 <div class="cards-row" id="cards-row"></div>
 <div class="zjrate-row" id="zjrate-row"></div>
 
 <!-- ===== 第二排：趋势图表 ===== -->
-<div class="section-header" id="hdr-sec2">【第二排】离职率趋势分析 - 古德墨柠 5-10月</div>
+<div class="section-header" id="hdr-sec2">【第二排】离职率趋势分析 - 古德墨柠 5-12月</div>
 <div class="chart-row">
     <div class="chart-box">
-        <div class="chart-title" id="chart-title-monthly">📈 古德墨柠 月度主动离职率趋势 (5-10月)</div>
+        <div class="chart-title" id="chart-title-monthly">📈 古德墨柠 月度主动离职率趋势 (5-12月)</div>
         <div class="chart-canvas-wrap"><canvas id="chart-monthly"></canvas></div>
     </div>
     <div class="chart-box">
-        <div class="chart-title" id="chart-title-monthly-count">📊 各月离职人数对比 (5-10月)</div>
+        <div class="chart-title" id="chart-title-monthly-count">📊 各月离职人数对比 (5-12月)</div>
         <div class="chart-canvas-wrap"><canvas id="chart-monthly-count"></canvas></div>
     </div>
 </div>
@@ -655,7 +655,7 @@
                 </div>
                 <div>
                     <div class="edit-modal-label">预计离职日期</div>
-                    <input type="text" class="edit-modal-input" id="pre-edit-resign-date" placeholder="如：2026-10-31" style="margin-bottom:0;">
+                    <input type="text" class="edit-modal-input" id="pre-edit-resign-date" placeholder="如：2026-12-07" style="margin-bottom:0;">
                 </div>
                 <div>
                     <div class="edit-modal-label">工龄区间</div>
@@ -694,8 +694,8 @@
 
 </div><!-- end container -->
 
-<script src="data.js?v=20261202c"></script>
-    <script src="roster.js?v=20261202c"></script>
+<script src="data.js?v=20261207a"></script>
+    <script src="roster.js?v=20261207a"></script>
 <script>
 // ===== 全局错误捕获（显示在页面顶部红色条，方便用户看到 JS 错误） =====
 window.addEventListener('error',function(e){
@@ -1304,12 +1304,17 @@ function updateDynamicHeaders() {
     if (c1) c1.textContent = '📈 古德墨柠 月度主动离职率趋势 (' + range + ')';
     const c2 = document.getElementById('chart-title-monthly-count');
     if (c2) c2.textContent = '📊 各月离职人数对比 (' + range + ')';
-    // 统计周期：所选月份1日 - 该月最后一天
+    // 统计周期：所选月份1日 - 该月数据截止日（当月取数据截止日，历史月份取整月）
     const dp = document.getElementById('desc-period');
     if (dp) {
         const ym = globalMonth.split('-');
         const days = new Date(parseInt(ym[0],10), parseInt(ym[1],10), 0).getDate();
-        dp.textContent = m + '1日 - ' + days + '日';
+        const asOf = (D.meta && D.meta.asOf) || '';
+        let endDay = days;
+        if (asOf.slice(0, 7) === globalMonth) {
+            endDay = Math.min(parseInt(asOf.slice(8, 10), 10) || days, days);
+        }
+        dp.textContent = m + '1日 - ' + endDay + '日';
     }
 }
 

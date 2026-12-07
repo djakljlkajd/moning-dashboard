@@ -135,9 +135,24 @@
 
         /* ===== KPI 卡片 ===== */
         .cards-row {
-            display: grid; grid-template-columns: repeat(7, 1fr); gap: 0;
+            display: grid; grid-template-columns: repeat(8, 1fr); gap: 0;
             background: #fff; padding: 15px 20px;
         }
+        /* ===== 各职级离职率横条 ===== */
+        .zjrate-row {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            background: #fff; padding: 0 20px 15px;
+        }
+        .zjrate-item {
+            background: #f5f8fc; border: 1px solid #dbe6f3; border-radius: 6px;
+            padding: 10px 12px; text-align: center;
+        }
+        .zjrate-name { font-size: 12px; color: #555; font-weight: bold; }
+        .zjrate-nums { font-size: 11px; color: #888; margin-top: 2px; }
+        .zjrate-val { font-size: 20px; font-weight: bold; margin-top: 3px; }
+        .zjrate-val.red { color: #c62828; }
+        .zjrate-val.green { color: #2e7d32; }
+        .zjrate-val.gray { color: #999; font-size: 14px; line-height: 20px; }
         .metric-card {
             background: #fafafa; border: 1px solid #e8e8e8; border-radius: 6px;
             padding: 16px 10px; text-align: center;
@@ -383,6 +398,7 @@
         /* ===== 响应式 ===== */
         @media (max-width: 1200px) {
             .cards-row { grid-template-columns: repeat(3, 1fr); }
+            .zjrate-row { grid-template-columns: repeat(2, 1fr); }
             .chart-row, .analysis-row { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
@@ -472,6 +488,7 @@
     <button class="action-btn" style="background:#1565c0;color:#fff;padding:6px 16px;font-size:13px;" onclick="openPreTurnoverEditModal()">+ 新增预离职人员</button>
 </div>
 <div class="cards-row" id="cards-row"></div>
+<div class="zjrate-row" id="zjrate-row"></div>
 
 <!-- ===== 第二排：趋势图表 ===== -->
 <div class="section-header" id="hdr-sec2">【第二排】离职率趋势分析 - 古德墨柠 5-10月</div>
@@ -677,8 +694,8 @@
 
 </div><!-- end container -->
 
-<script src="data.js?v=20261202a"></script>
-    <script src="roster.js?v=20261202a"></script>
+<script src="data.js?v=20261202b"></script>
+    <script src="roster.js?v=20261202b"></script>
 <script>
 // ===== 全局错误捕获（显示在页面顶部红色条，方便用户看到 JS 错误） =====
 window.addEventListener('error',function(e){
@@ -998,6 +1015,12 @@ function normYm(s){
     return d ? (d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')) : null;
 }
 
+// 归一化任意日期文本 → YYYY-MM-DD（与月底日期做字符串比较用），无法解析返回 ''
+function dateStrOf(s){
+    var d=parseResignDate(s);
+    return d ? (d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')) : '';
+}
+
 // 记录归属月份：优先 month 字段，其次从离职日期推断，都没有则跟随当前选中月份
 function empMonth(e){
     if(e.month) return e.month;
@@ -1075,16 +1098,44 @@ function getFilteredStats() {
     const resignRate = avgCount > 0 ? resignCount / avgCount : 0;
 
 
-    // 职级分布
+    // 职级分布（口径：练习生服务员归入服务员；共 服务员/初级训练员/中级训练员/店长 4 职级）
     const zhiJi = { '店长': 0, '中级训练员': 0, '初级训练员': 0, '服务员': 0, '见习生': 0 };
     emps.forEach(e => {
         const pos = e.position || '';
         if (pos.indexOf('店长') >= 0) zhiJi['店长']++;
         else if (pos.indexOf('中级') >= 0) zhiJi['中级训练员']++;
-        else if (pos.indexOf('初级') >= 0 || pos.indexOf('练习') >= 0) zhiJi['初级训练员']++;
+        else if (pos.indexOf('初级') >= 0) zhiJi['初级训练员']++;
         else if (pos.indexOf('见习') >= 0) zhiJi['见习生']++;
         else zhiJi['服务员']++;
     });
+
+    // 各职级期初/期末/离职率（期初来自 beginByMonthZhiJi 配置；期末 = 期初 − 该职级离职数）
+    const zjCfg = (D.overview && D.overview.beginByMonthZhiJi) || {};
+    const zjBegin = zjCfg[globalMonth] || null;
+    let zhiJiRates = null;
+    if (zjBegin) {
+        zhiJiRates = ['服务员', '初级训练员', '中级训练员', '店长'].map(k => {
+            const b = zjBegin[k] || 0;
+            const c = zhiJi[k] || 0;
+            const eEnd = b - c;
+            const avg = (b + eEnd) / 2;
+            return { name: k, begin: b, resign: c, end: eEnd, rate: avg > 0 ? c / avg : null };
+        });
+    }
+
+    // 月底离职率：分子 = 实际离职 + 截止本月底预离职；期末相应扣减，率 = 分子 / ((期初+期末')/2)
+    const ymArr = globalMonth.split('-');
+    const lastDay = new Date(parseInt(ymArr[0],10), parseInt(ymArr[1],10), 0).getDate();
+    const monthEndStr = globalMonth + '-' + ('0' + lastDay).slice(-2);
+    const preAll = getPreTurnoverByMonth();
+    const preByEnd = preAll.filter(e => {
+        const d = dateStrOf(e.resignDate);
+        return !d || d <= monthEndStr;   // 未填离职日期默认计入
+    });
+    const monthEndResign = resignCount + preByEnd.length;
+    const monthEndEnd = Math.max(0, begin - monthEndResign);
+    const monthEndAvg = (begin + monthEndEnd) / 2;
+    const monthEndRate = monthEndAvg > 0 ? monthEndResign / monthEndAvg : 0;
 
     // 工龄分布
     const gongLing = { '6个月内': 0, '6-12个月': 0, '1-3年': 0, '3年以上': 0 };
@@ -1108,7 +1159,8 @@ function getFilteredStats() {
         reasonCount[r] = (reasonCount[r] || 0) + 1;
     });
 
-    return { emps, begin, end, resignCount, resignRate, zhiJi, gongLing, dianZhangCount, over3YearsCount, reasonCount };
+    return { emps, begin, end, resignCount, resignRate, zhiJi, gongLing, dianZhangCount, over3YearsCount, reasonCount,
+             zhiJiRates, preByEndCount: preByEnd.length, monthEndResign, monthEndEnd, monthEndRate };
 }
 
 // ===== 动态汇总每个大店长的真实离职数（合并 D.dadianchang 静态期初/期末 + onlineResignList 动态明细）=====
@@ -1227,6 +1279,7 @@ function refreshAll() {
     updateDynamicHeaders();
     updateFilterInfo();
     renderCards();
+    renderZhiJiRateBar();
     renderTables();
     renderEmpTable();
     renderAnalysisCharts();
@@ -1264,6 +1317,7 @@ function updateDynamicHeaders() {
 function renderCards() {
     const stats = getFilteredStats();
     const isOnTarget = stats.resignRate <= 0.05;
+    const monthEndOnTarget = stats.monthEndRate <= 0.05;
     const mL = monthLabel(globalMonth);
     const preMonthCount = getPreTurnoverByMonth().length;
     const cards = [
@@ -1277,6 +1331,8 @@ function renderCards() {
           onclick: 'openPreTurnoverModal()' },
         { label: '主动离职率', sub: '目标 ≤ 5%', value: pct(stats.resignRate), unit: '', cls: isOnTarget ? 'success' : 'highlight', valColor: isOnTarget ? 'green' : 'red',
           subText: isOnTarget ? '✅ 达标' : '⚠️ 需关注' },
+        { label: '月底离职率', sub: '含月底前预离职 ' + stats.preByEndCount + ' 人', value: pct(stats.monthEndRate), unit: '', cls: monthEndOnTarget ? 'success' : 'highlight', valColor: monthEndOnTarget ? 'green' : 'red',
+          subText: '共 ' + stats.monthEndResign + ' 人 / 目标 ≤ 5%' },
         { label: '店长职级离职人数', sub: '店长岗位', value: stats.dianZhangCount, unit: '人', cls: 'info clickable', valColor: 'blue',
           detailBtn: '<span class="card-detail-btn blue" onclick="event.stopPropagation();openDianZhangModal()">▶ 详情</span>',
           onclick: 'openDianZhangModal()' },
@@ -1296,6 +1352,33 @@ function renderCards() {
             (c.detailBtn || '') +
             (c.subText ? '<div class="card-sub-text">' + c.subText + '</div>' : '');
         row.appendChild(div);
+    });
+}
+
+// ===== 各职级离职率横条 =====
+// 离职率 = 该职级离职人数 / ((该职级期初 + 期末) / 2)，期末 = 期初 − 该职级离职人数
+function renderZhiJiRateBar() {
+    const el = document.getElementById('zjrate-row');
+    if (!el) return;
+    const stats = getFilteredStats();
+    if (!stats.zhiJiRates) {
+        el.innerHTML = '<div style="grid-column:1/-1;padding:12px 14px;background:#fffbe6;border:1px solid #ffe58f;border-radius:6px;' +
+            'font-size:12px;color:#8a6d3b;">当前月份（' + monthLabel(globalMonth) + '）缺少职级期初人数配置，各职级离职率暂无法计算；' +
+            '需在 data.js 的 beginByMonthZhiJi 中补充该月各职级期初人数。</div>';
+        return;
+    }
+    el.innerHTML = '';
+    stats.zhiJiRates.forEach(z => {
+        const has = z.rate !== null;
+        const ratePct = has ? pct(z.rate) : '--';
+        const colorCls = !has ? 'gray' : (z.rate > 0.05 ? 'red' : 'green');
+        const div = document.createElement('div');
+        div.className = 'zjrate-item';
+        div.innerHTML =
+            '<div class="zjrate-name">' + z.name + '离职率</div>' +
+            '<div class="zjrate-nums">期初 ' + z.begin + ' 人 · 离职 ' + z.resign + ' 人 · 期末 ' + z.end + ' 人</div>' +
+            '<div class="zjrate-val ' + colorCls + '">' + ratePct + '</div>';
+        el.appendChild(div);
     });
 }
 
@@ -2544,6 +2627,7 @@ function saveReasonEditNow(){
 function refreshTurnoverDisplays(){
     renderEmpTable();
     renderCards();
+    renderZhiJiRateBar();
     const modal=document.getElementById('detail-modal');
     if(!modal.classList.contains('active')) return;
     if(currentModalMode==='pre'){
@@ -2718,6 +2802,7 @@ function confirmPreTurnoverEdit(){
         schedulePreTurnoverSync();
         closePreTurnoverEdit();
         renderCards();
+        renderZhiJiRateBar();
         openPreTurnoverModal();
     }
 }
@@ -2728,6 +2813,7 @@ function deletePreTurnover(empId){
     preTurnoverList=preTurnoverList.filter(p=>p.empId!==empId);
     schedulePreTurnoverSync();
     renderCards();
+    renderZhiJiRateBar();
     openPreTurnoverModal();
 }
 
@@ -2742,6 +2828,7 @@ function deleteOnlineResign(empId){
 
 function refreshPreTurnoverDisplays(){
     renderCards();
+    renderZhiJiRateBar();
     const modal=document.getElementById('detail-modal');
     if(modal.classList.contains('active') && currentModalMode==='pre'){
         openPreTurnoverModal();
@@ -2752,6 +2839,7 @@ function refreshPreTurnoverDisplays(){
 // 🔥 关键修复：每个 init 函数都 try-catch，确保一个出错不影响后续（特别是 loadOnlineResignData 必须执行）
 try{initGlobalFilters();}catch(e){console.error('initGlobalFilters failed',e);}
 try{renderCards();}catch(e){console.error('renderCards failed',e);}
+try{renderZhiJiRateBar();}catch(e){console.error('renderZhiJiRateBar failed',e);}
 try{renderDcFocus();}catch(e){console.error('renderDcFocus failed',e);}
 try{renderMonthlyChart();}catch(e){console.error('renderMonthlyChart failed',e);}
 try{renderMonthlyCountChart();}catch(e){console.error('renderMonthlyCountChart failed',e);}

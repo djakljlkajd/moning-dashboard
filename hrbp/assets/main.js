@@ -46671,7 +46671,8 @@ var RISK_RULES = [
   { key: "noReward", label: "两大奖励预警", description: "最近完整月两大奖励达标为否" }
 ];
 var MONTHLY_VISIT_TARGET = 15;
-var QUARTERLY_TARGET_NAMES = ["戴嘉伟", "唐漂", "程洁暇"];
+var QUARTERLY_TARGET_NAMES = ["戴嘉伟", "唐漂"];
+var DEPARTED_BP_NAMES = ["程洁暇"];
 function visitTargetFor(employeeName) {
   return QUARTERLY_TARGET_NAMES.includes(employeeName) ? { period: "quarter", target: QUARTERLY_VISIT_TARGET, periodLabel: "季度" } : { period: "month", target: MONTHLY_VISIT_TARGET, periodLabel: "月" };
 }
@@ -50363,7 +50364,7 @@ function App() {
       !issueGroupsFiltered.length && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: issues.length ? "没有符合条件的问题" : "还没有问题记录", description: issues.length ? "换个筛选条件或搜索词试试" : "巡店时发现的问题会在这里按门店统一跟进闭环" })
     ] })
   ] });
-  const bpEmployees = employeeList.filter((item2) => item2.role === "bp");
+  const bpEmployees = employeeList.filter((item2) => item2.role === "bp" && !DEPARTED_BP_NAMES.includes(item2.name));
   const validVisits = visits.filter((visit) => visit.status === "submitted" && !visit.voided && matchPeriod(visit.visitedAt, dashPeriod));
   const allOpenIssues = issues.filter((issue) => issue.status !== "closed");
   const closedIssues = issues.filter((issue) => issue.status === "closed");
@@ -50899,7 +50900,7 @@ function App() {
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "standard-hero", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "每月，至少走进 15 家不同门店" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "默认按自然月、巡店 BP 和门店编码去重统计；戴嘉伟、唐漂、程洁暇按自然季度 25 家。同店复访会被保留，但不重复计入达标数；只有已提交且未作废的巡店记录才有效。" })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "默认按自然月、巡店 BP 和门店编码去重统计；戴嘉伟、唐漂按自然季度 25 家。同店复访会被保留，但不重复计入达标数；只有已提交且未作废的巡店记录才有效。" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "standard-number", children: [
         "15",

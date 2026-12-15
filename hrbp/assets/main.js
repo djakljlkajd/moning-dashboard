@@ -47311,10 +47311,14 @@ async function ensureSession() {
   const current = readSession();
   if (current && current.expires_at > Date.now() / 1e3) return current;
   if (current) {
-    const refreshed = await authRequest("/token?grant_type=refresh_token", { refresh_token: current.refresh_token });
-    const session2 = toSession(refreshed);
-    writeSession(session2);
-    return session2;
+    try {
+      const refreshed = await authRequest("/token?grant_type=refresh_token", { refresh_token: current.refresh_token });
+      const session2 = toSession(refreshed);
+      writeSession(session2);
+      return session2;
+    } catch {
+      writeSession(null);
+    }
   }
   const created = await authRequest("/signup", {});
   const session = toSession(created);
